@@ -14,7 +14,7 @@ const BOUNCE_RATIO = 1.08;
 const MIN_REAL_SOL = 10;
 const ENTRY_STAKE_SOL = 0.5;
 // Filled cost each open position is scaled toward, adds included.
-const TARGET_COST_SOL = 3.0;
+const TARGET_COST_SOL = 2.5;
 const MIN_BUY_SOL = 0.008;
 const CAP_FRACTION = 0.97;
 const RESERVE_SOL = 0.02;
