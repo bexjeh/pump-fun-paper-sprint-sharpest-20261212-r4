@@ -19,7 +19,7 @@ An autonomous trading bot for the make.fun Pump.fun 6h Paper Sprint
   size cap.
 - Scaling: every batch, an open position that is not being sold and
   whose constant-product liquidation gain is at least -10% is topped up
-  toward 3.0 SOL of filled cost, again capped at 97% of the size cap.
+  toward 2.5 SOL of filled cost, again capped at 97% of the size cap.
 - Exits use the constant-product liquidation value of the held tokens
   (capped at real reserves, less 125 bps of fees): take profit at +40%,
   stop loss at -12%, a trailing exit once the best gain reached +10%
