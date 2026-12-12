@@ -108,16 +108,21 @@ function dipBounceSignal(mint: string): boolean {
   return true;
 }
 
-function liquidationGain(state: BotState, mint: string): number | null {
+function liquidationGain(state: BotState, batch: Batch, mint: string): number | null {
   const holding = state.positions.get(mint);
+  if (holding === undefined) return null;
+  // Marks carry this bot's own curve impact; event reserves do not, and
+  // would understate the liquidation value of a large position.
+  const mark = batch.marks.find((candidate) => candidate.mint === mint);
   const curve = state.curves.get(mint);
-  if (holding === undefined || curve === undefined) return null;
+  const reserves = mark ?? curve;
+  if (reserves === undefined) return null;
   const tokens = Number(holding.token_amount);
   const cost = Number(holding.cost_lamports);
   if (!(tokens > 0) || !(cost > 0)) return null;
-  const virtualQuote = Number(curve.virtual_quote_reserves);
-  const virtualToken = Number(curve.virtual_token_reserves);
-  const realQuote = Number(curve.real_quote_reserves);
+  const virtualQuote = Number(reserves.virtual_quote_reserves);
+  const virtualToken = Number(reserves.virtual_token_reserves);
+  const realQuote = Number(reserves.real_quote_reserves);
   if (!(virtualToken > 0) || !(virtualQuote > 0)) return null;
   let quoteOut = (tokens * virtualQuote) / (virtualToken + tokens);
   if (quoteOut > realQuote) quoteOut = realQuote;
@@ -192,7 +197,7 @@ function onBatch(state: BotState, batch: Batch): OrderInput[] {
     }
     const curve = state.curves.get(mint);
     if (curve === undefined || curve.complete) continue;
-    const gain = liquidationGain(state, mint);
+    const gain = liquidationGain(state, batch, mint);
     if (gain === null) continue;
     const meta = positionMeta.get(mint);
     if (meta !== undefined && gain > meta.bestGain) meta.bestGain = gain;
@@ -221,7 +226,7 @@ function onBatch(state: BotState, batch: Batch): OrderInput[] {
     const filledCostSol = Number(holding.cost_lamports) / LAMPORTS;
     const committedCostSol = filledCostSol + pendingBuySol(state, mint);
     if (committedCostSol >= TARGET_COST_SOL) continue;
-    const gain = liquidationGain(state, mint);
+    const gain = liquidationGain(state, batch, mint);
     if (gain === null || gain < ADD_MIN_GAIN) continue;
     const capSol = (Number(state.maxBuyLamports(mint)) / LAMPORTS) * CAP_FRACTION;
     let amountSol = Math.min(capSol, TARGET_COST_SOL - committedCostSol, buyBudgetSol - txFeeSol);
